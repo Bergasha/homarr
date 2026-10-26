@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, KeyboardEvent, PointerEvent, RefObject } from "react";
-import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Box } from "@mantine/core";
 import combineClasses from "clsx";
 
@@ -24,6 +24,7 @@ import { calculateBoardUiScale, useBoardCanvasScale } from "~/components/board/l
 import { useGridEditorRuntimeStatus } from "./grid-editor-runtime";
 import { createGridEntryElementStore, useGridEditorRegistry } from "./grid-editor-registry";
 import type { SectionGridPlacement } from "./use-grid-layout-actions";
+import { FitContentReportContext, getFitRowCount } from "../auto-expand/fit-to-content";
 import { SectionContent } from "../content";
 import { useAutoExpandedSectionIds, useCollapsedSectionIds, useExpandSectionsForEditing } from "../section-collapse";
 import { SectionProvider } from "../section-context";
@@ -46,6 +47,8 @@ interface SectionGridProps {
   columnCount: number;
   requestedRowCount?: number;
   viewportRowCountOverride?: number;
+  /** Squeezes the full content into this many rows of height (a fit-to-content container's display height). */
+  fittedViewportRowCount?: number;
   containerInlineInsetCount?: number;
   label: string;
   railPlacement?: "main" | "left" | "right";
@@ -57,6 +60,7 @@ export const SectionGrid = ({
   columnCount,
   requestedRowCount = 0,
   viewportRowCountOverride,
+  fittedViewportRowCount,
   containerInlineInsetCount = 2,
   label,
   railPlacement = "main",
@@ -75,6 +79,9 @@ export const SectionGrid = ({
   const currentLayoutId = useCurrentLayout();
   const { items, innerSections } = useSectionItems(section.id);
   const hasLabeledCollapsibleChildren = innerSections.some(rendersContainerHeader);
+  const hasFitContentChildren = innerSections.some(
+    (inner) => inner.options.autoExpand.enabled && inner.options.autoExpand.fitToContent,
+  );
   const { announce, integrations } = useBoardGridPortalHost();
   const collapsedSectionIds = useCollapsedSectionIds();
   const autoExpandedSectionIds = useAutoExpandedSectionIds();
@@ -144,8 +151,43 @@ export const SectionGrid = ({
         .map((inner) => inner.id),
     );
   }, [autoExpandedSectionIds, innerSections, isEditMode]);
+  // Fit-to-content containers report how much spare height their watched widget has; that is
+  // turned into a display-only row count, capped at the saved height. Edit mode always shows the
+  // saved size so the container can still be resized.
+  const fitSectionIds = useMemo(() => {
+    if (isEditMode) return EMPTY_SECTION_ID_SET;
+    return new Set(
+      innerSections
+        .filter(
+          (inner) =>
+            inner.options.autoExpand.enabled &&
+            inner.options.autoExpand.fitToContent &&
+            autoExpandedSectionIds.has(inner.id),
+        )
+        .map((inner) => inner.id),
+    );
+  }, [autoExpandedSectionIds, innerSections, isEditMode]);
+  const [fitRowCountById, setFitRowCountById] = useState<ReadonlyMap<string, number>>(() => new Map());
+  const fittedRowCountById = useMemo(
+    () => new Map([...fitRowCountById].filter(([id]) => fitSectionIds.has(id))),
+    [fitRowCountById, fitSectionIds],
+  );
+  const reportFitContentSlack = useCallback(
+    (sectionId: string, slackPx: number) => {
+      const savedRowCount = placements.find((placement) => placement.id === sectionId)?.h;
+      if (collapsedRowsPerPixel === undefined || savedRowCount === undefined || !fitSectionIds.has(sectionId)) return;
+      setFitRowCountById((previous) => {
+        const current = previous.get(sectionId) ?? savedRowCount;
+        const next = getFitRowCount({ current, savedRowCount, slackPx, rowsPerPixel: collapsedRowsPerPixel });
+        return next === current ? previous : new Map(previous).set(sectionId, next);
+      });
+    },
+    [collapsedRowsPerPixel, fitSectionIds, placements],
+  );
   const displayPlacements = useMemo(() => {
-    if (directCollapsedIds.size === 0 && hiddenInactiveIds.size === 0) return placements;
+    if (directCollapsedIds.size === 0 && hiddenInactiveIds.size === 0 && fittedRowCountById.size === 0) {
+      return placements;
+    }
 
     const collapsedRowCountById = new Map<string, number>();
     if (collapsedRowsPerPixel !== undefined) {
@@ -158,15 +200,17 @@ export const SectionGrid = ({
       }
     }
     for (const id of hiddenInactiveIds) collapsedRowCountById.set(id, 0);
+    for (const [id, rowCount] of fittedRowCountById) collapsedRowCountById.set(id, rowCount);
     return getCollapsedDisplayLayout(placements, {
       columnCount,
-      collapsedItemIds: new Set([...directCollapsedIds, ...hiddenInactiveIds]),
+      collapsedItemIds: new Set([...directCollapsedIds, ...hiddenInactiveIds, ...fittedRowCountById.keys()]),
       collapsedRowCountById,
     });
   }, [
     canvasScale,
     columnCount,
     directCollapsedIds,
+    fittedRowCountById,
     hiddenInactiveIds,
     innerSections,
     placements,
@@ -220,6 +264,8 @@ export const SectionGrid = ({
   if (isRail && railLogicalHeight > 0) {
     allocatedViewportHeight = railLogicalHeight;
   } else if (section.kind === "container") {
+    // rowScale below then shrinks every row so the content fits the smaller card.
+    if (fittedViewportRowCount !== undefined) allocatedViewportHeight = getLogicalGridSize(fittedViewportRowCount);
     allocatedViewportHeight *= parentRowScale;
   }
   const logicalWidth = Math.max(1, fullGridWidth - outerCardInlineInset);
@@ -265,10 +311,10 @@ export const SectionGrid = ({
   // silently breaking every icon/text/custom-CSS size that compensates off it for descendants.
   const combinedUiScale = calculateBoardUiScale(canvasScale) / contentScale;
   useLayoutEffect(() => {
-    if (!hasLabeledCollapsibleChildren) return;
+    if (!hasLabeledCollapsibleChildren && !hasFitContentChildren) return;
     // Convert the fixed header and visual insets into this grid's row units.
     setCollapsedRowsPerPixel(1 / (effectiveContentScale * LOGICAL_GRID_PITCH * rowScale));
-  }, [effectiveContentScale, hasLabeledCollapsibleChildren, rowScale]);
+  }, [effectiveContentScale, hasFitContentChildren, hasLabeledCollapsibleChildren, rowScale]);
   // A collapsed container's compact coordinates are display-only. Its own
   // nested grid stays inactive until an explicit edit interaction expands it.
   const isInteractionDisabled = section.kind === "container" && collapsedSectionIds.has(section.id);
@@ -395,7 +441,9 @@ export const SectionGrid = ({
         >
           <GridContentScaleContext.Provider value={contentScale}>
             <GridRowScaleContext.Provider value={rowScale}>
-              <SectionContent />
+              <FitContentReportContext value={reportFitContentSlack}>
+                <SectionContent />
+              </FitContentReportContext>
             </GridRowScaleContext.Provider>
           </GridContentScaleContext.Provider>
         </Box>

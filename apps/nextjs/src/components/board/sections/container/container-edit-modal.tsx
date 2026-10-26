@@ -117,6 +117,11 @@ export const ContainerEditModal = createModal<ModalProps>(({ actions, innerProps
                 if (value === "collapsed") form.setFieldValue("collapsible", true);
               }}
             />
+            <Switch
+              label={tSection("container.option.autoExpand.fitToContent.label")}
+              description={tSection("container.option.autoExpand.fitToContent.description")}
+              {...form.getInputProps("autoExpand.fitToContent", { type: "checkbox" })}
+            />
           </>
         )}
         <TextMultiSelect

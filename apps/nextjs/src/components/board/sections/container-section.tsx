@@ -12,6 +12,7 @@ import { useI18n } from "@homarr/translation/client";
 
 import type { ContainerSectionItem } from "~/app/[locale]/boards/_types";
 import { CONTAINER_HEADER_HEIGHT } from "~/components/board/layout";
+import { useFitContentReporter } from "./auto-expand/fit-to-content";
 import { SectionGrid } from "./grid/section-grid";
 import { useIsAutoExpanded, useSectionCollapse } from "./section-collapse";
 import { useSectionContext } from "./section-context";
@@ -63,6 +64,14 @@ export const BoardContainerSection = ({ section }: Props) => {
   const isAutoExpanded = useIsAutoExpanded(section.id);
   const isHiddenInactive = usesHiddenAutoExpand && !isAutoExpanded && !isEditMode;
   const effectivelyCollapsed = isVisuallyCollapsed || isHiddenInactive;
+  const fitsContent =
+    options.autoExpand.enabled &&
+    options.autoExpand.fitToContent &&
+    isAutoExpanded &&
+    !isEditMode &&
+    !effectivelyCollapsed;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  useFitContentReporter({ sectionId: section.id, itemId: options.autoExpand.itemId, bodyRef, enabled: fitsContent });
   const label = options.title.trim() || t("untitled");
   const contentId = `board-container-${section.id}-content`;
   let menuTop = getBoundedMenuOffset(menuTopOffset);
@@ -235,6 +244,7 @@ export const BoardContainerSection = ({ section }: Props) => {
           </ActionIcon>
         )}
         <Box
+          ref={bodyRef}
           id={contentId}
           className={classes.containerBody}
           h="100%"
@@ -250,6 +260,7 @@ export const BoardContainerSection = ({ section }: Props) => {
               containerInlineInsetCount={containerInlineInsetCount}
               requestedRowCount={section.height}
               viewportRowCountOverride={isVisuallyCollapsed ? section.height : isHiddenInactive ? 0 : undefined}
+              fittedViewportRowCount={fitsContent ? section.height : undefined}
               label={label}
             />
           </ContainerDepthContext>
