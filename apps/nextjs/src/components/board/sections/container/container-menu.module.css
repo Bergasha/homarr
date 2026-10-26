@@ -1,31 +1,31 @@
 /*
- * The board canvas is zoomed to fit the screen; the bar counter-zooms by the board UI scale so it
- * stays a readable, clickable size. Positioning lives on an unzoomed wrapper so offsets and the
- * width limit stay relative to the card.
+ * The board canvas is zoomed to fit the screen and already rescales Mantine's font sizes, spacing
+ * and --mantine-scale by --board-canvas-ui-scale. Only the raw pixel values here need the same
+ * factor; zooming the bar instead would scale the text twice.
  */
 .anchor {
+  --ui-scale: var(--board-canvas-ui-scale, 1);
   position: absolute;
   /* Above the widgets inside the container, including their own settings buttons and hover headers. */
   z-index: 210;
   display: flex;
   min-width: 0;
-  max-width: calc(100% - 16px * var(--board-canvas-ui-scale, 1));
+  max-width: calc(100% - 16px * var(--ui-scale));
 }
 
 /* Straddles the top border like a fieldset legend. */
 .borderAnchor {
-  top: calc(-13px * var(--board-canvas-ui-scale, 1));
-  left: calc(8px * var(--board-canvas-ui-scale, 1));
+  top: calc(-13px * var(--ui-scale));
+  left: calc(8px * var(--ui-scale));
 }
 
 /* Vertically centered at the right end of a labeled container's header. */
 .headerAnchor {
-  top: calc(var(--container-header-height) / 2 - 13px * var(--board-canvas-ui-scale, 1));
-  right: calc(8px * var(--board-canvas-ui-scale, 1));
+  top: calc(var(--container-header-height) / 2 - 13px * var(--ui-scale));
+  right: calc(8px * var(--ui-scale));
 }
 
 .bar {
-  zoom: var(--board-canvas-ui-scale, 1);
   @mixin dark {
     --bar-background: rgb(from var(--mantine-color-dark-7) r g b / 0.96);
     --bar-border: rgb(from var(--mantine-color-dark-4) r g b / 0.9);
@@ -38,21 +38,21 @@
   }
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--ui-scale));
   min-width: 0;
-  height: 26px;
-  padding: 0 3px 0 8px;
-  border: 1px solid var(--bar-border);
+  height: calc(26px * var(--ui-scale));
+  padding: 0 calc(3px * var(--ui-scale)) 0 calc(8px * var(--ui-scale));
+  border: calc(1px * var(--ui-scale)) solid var(--bar-border);
   border-radius: var(--mantine-radius-md);
   background-color: var(--bar-background);
-  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  box-shadow: 0 calc(4px * var(--ui-scale)) calc(16px * var(--ui-scale)) rgb(0 0 0 / 0.12);
   backdrop-filter: blur(8px);
 }
 
 .name {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6px * var(--ui-scale));
   min-width: 0;
   max-width: 45%;
   flex-shrink: 0;
@@ -77,7 +77,7 @@
   display: flex;
   flex: 0 1000 auto;
   align-items: center;
-  gap: 4px;
+  gap: calc(4px * var(--ui-scale));
   min-width: 0;
   overflow: hidden;
 }
@@ -86,12 +86,12 @@
   display: flex;
   flex-shrink: 0;
   align-items: center;
-  gap: 4px;
-  padding: 1px 6px;
+  gap: calc(4px * var(--ui-scale));
+  padding: calc(1px * var(--ui-scale)) calc(6px * var(--ui-scale));
   border-radius: var(--mantine-radius-md);
   background-color: var(--chip-background);
   color: var(--mantine-color-dimmed);
-  font-size: var(--mantine-font-size-xxs, 10px);
+  font-size: var(--mantine-font-size-xxs);
   line-height: 1.4;
   white-space: nowrap;
 }
@@ -101,8 +101,8 @@
 }
 
 .statusDot {
-  width: 6px;
-  height: 6px;
+  width: calc(6px * var(--ui-scale));
+  height: calc(6px * var(--ui-scale));
   border-radius: 50%;
   background-color: currentColor;
 }

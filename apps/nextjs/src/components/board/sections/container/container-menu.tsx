@@ -87,7 +87,7 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
       <div className={classes.bar} data-board-container-edit-bar data-grid-no-drag>
         {placement === "border" && (
           <div className={classes.name} title={label}>
-            <IconLayoutKanban size={14} stroke={1.75} className={classes.nameIcon} />
+            <IconLayoutKanban size="var(--mantine-font-size-sm)" stroke={1.75} className={classes.nameIcon} />
             <span className={classes.nameText}>{label}</span>
           </div>
         )}
@@ -104,7 +104,7 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
         <Button
           size="compact-xs"
           variant="light"
-          leftSection={<IconPencil size={12} />}
+          leftSection={<IconPencil size="var(--mantine-font-size-xs)" />}
           className={classes.editButton}
           onClick={openEditModal}
           aria-label={`${tContainer("editBar.edit")}: ${label}`}
@@ -120,7 +120,7 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
               className={classes.moreButton}
               aria-label={tContainer("editBar.more", { name: label })}
             >
-              <IconDotsVertical size={14} />
+              <IconDotsVertical size="var(--mantine-font-size-sm)" />
             </ActionIcon>
           </Menu.Target>
           <Menu.Dropdown miw={128}>
