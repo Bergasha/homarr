@@ -1,0 +1,126 @@
+/*
+ * The board canvas is zoomed to fit the screen; the bar counter-zooms by the board UI scale so it
+ * stays a readable, clickable size. Positioning lives on an unzoomed wrapper so offsets and the
+ * width limit stay relative to the card.
+ */
+.anchor {
+  position: absolute;
+  /* Above the widgets inside the container, including their own settings buttons and hover headers. */
+  z-index: 210;
+  display: flex;
+  min-width: 0;
+  max-width: calc(100% - 16px * var(--board-canvas-ui-scale, 1));
+}
+
+/* Straddles the top border like a fieldset legend. */
+.borderAnchor {
+  top: calc(-13px * var(--board-canvas-ui-scale, 1));
+  left: calc(8px * var(--board-canvas-ui-scale, 1));
+}
+
+/* Vertically centered at the right end of a labeled container's header. */
+.headerAnchor {
+  top: calc(var(--container-header-height) / 2 - 13px * var(--board-canvas-ui-scale, 1));
+  right: calc(8px * var(--board-canvas-ui-scale, 1));
+}
+
+.bar {
+  zoom: var(--board-canvas-ui-scale, 1);
+  @mixin dark {
+    --bar-background: rgb(from var(--mantine-color-dark-7) r g b / 0.96);
+    --bar-border: rgb(from var(--mantine-color-dark-4) r g b / 0.9);
+    --chip-background: rgb(from var(--mantine-color-dark-5) r g b / 0.9);
+  }
+  @mixin light {
+    --bar-background: rgb(from var(--mantine-color-white) r g b / 0.96);
+    --bar-border: rgb(from var(--mantine-color-gray-3) r g b / 0.9);
+    --chip-background: rgb(from var(--mantine-color-gray-1) r g b / 0.95);
+  }
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 26px;
+  padding: 0 3px 0 8px;
+  border: 1px solid var(--bar-border);
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--bar-background);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+  backdrop-filter: blur(8px);
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 45%;
+  flex-shrink: 0;
+}
+
+.nameIcon {
+  flex-shrink: 0;
+  color: var(--mantine-color-dimmed);
+}
+
+.nameText {
+  overflow: hidden;
+  font-size: var(--mantine-font-size-xs);
+  font-weight: 600;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Chips give way first on narrow containers so the name and buttons stay usable. */
+.chips {
+  display: flex;
+  flex: 0 1000 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.chip {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 6px;
+  border-radius: var(--mantine-radius-md);
+  background-color: var(--chip-background);
+  color: var(--mantine-color-dimmed);
+  font-size: var(--mantine-font-size-xxs, 10px);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.chip[data-status="active"] {
+  color: var(--mantine-color-green-text);
+}
+
+.statusDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.chip[data-status="idle"] .statusDot {
+  background-color: var(--mantine-color-gray-6);
+}
+
+.editButton,
+.moreButton {
+  flex-shrink: 0;
+}
+
+@media (forced-colors: active) {
+  .bar {
+    border-color: CanvasText;
+    background: Canvas;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+}

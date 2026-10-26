@@ -2148,6 +2148,18 @@
       },
       "remove": {
         "message": "Remove this container? Its contents will move into the surrounding area."
+      },
+      "editBar": {
+        "edit": "Edit",
+        "more": "More actions for {name}",
+        "active": "Active",
+        "idle": "Idle",
+        "watching": "Watching {name}",
+        "hidesWhenIdle": "Hides when idle",
+        "collapsesWhenIdle": "Collapses when idle",
+        "fitsContent": "Fits content",
+        "collapsible": "Collapsible",
+        "scrollable": "Scrollable"
       }
     }
   },

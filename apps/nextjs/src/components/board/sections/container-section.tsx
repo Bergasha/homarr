@@ -19,15 +19,12 @@ import { useSectionContext } from "./section-context";
 import { useOpenSectionApps } from "./use-open-section-apps";
 import classes from "./item.module.css";
 
-const BoardContainerMenu = dynamic(
-  () => import("./container/container-menu").then((module) => module.BoardContainerMenu),
+const BoardContainerEditBar = dynamic(
+  () => import("./container/container-menu").then((module) => module.BoardContainerEditBar),
   { ssr: false },
 );
 
 const ContainerDepthContext = createContext(0);
-
-const getBoundedMenuOffset = (offset: number) =>
-  `max(0px, min(calc(${offset}px * var(--mantine-scale)), calc(100% - 24px * var(--mantine-scale))))`;
 
 interface Props {
   section: ContainerSectionItem;
@@ -37,9 +34,6 @@ export const BoardContainerSection = ({ section }: Props) => {
   const board = useRequiredBoard();
   const togglePointer = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const containerDepth = useContext(ContainerDepthContext);
-  // Stagger nested controls inward and downward without wrapping back over ancestors.
-  const menuRightOffset = 4 + containerDepth * 32;
-  const menuTopOffset = 4 + containerDepth * 32;
   const parent = useSectionContext();
   let containerInlineInsetCount = 2;
   if (parent.section.kind === "empty" && getRootSectionLane(parent.section.xOffset) !== "main") {
@@ -74,26 +68,10 @@ export const BoardContainerSection = ({ section }: Props) => {
   useFitContentReporter({ sectionId: section.id, itemId: options.autoExpand.itemId, bodyRef, enabled: fitsContent });
   const label = options.title.trim() || t("untitled");
   const contentId = `board-container-${section.id}-content`;
-  let menuTop = getBoundedMenuOffset(menuTopOffset);
-  if (hasHeader) {
-    menuTop = "calc(var(--container-header-height) / 2 - 12px * var(--mantine-scale))";
-  }
-  const menuPosition = { right: getBoundedMenuOffset(menuRightOffset), top: menuTop };
   const labelTop = "calc(var(--mantine-spacing-xs) * -1)";
   const labelLeft = 8;
-  let labelRight = 8;
-  if (isEditMode) {
-    labelRight = menuRightOffset + 32;
-  } else if (options.showOpenAll) {
-    labelRight = 40;
-  }
-  let labelMaxWidth = `calc(100% - ${labelLeft + labelRight}px)`;
-  let collapsedLabelPaddingRight: number | string = labelRight;
-  if (isEditMode) {
-    const reservedMenuWidth = `calc(${menuPosition.right} + 28px * var(--mantine-scale))`;
-    labelMaxWidth = `calc(100% - ${labelLeft}px - ${reservedMenuWidth})`;
-    collapsedLabelPaddingRight = reservedMenuWidth;
-  }
+  const labelRight = options.showOpenAll && !isEditMode ? 40 : 8;
+  const labelMaxWidth = `calc(100% - ${labelLeft + labelRight}px)`;
   // The native toggle spans the header; sibling actions stay above it.
   const toggleLayout = isVisuallyCollapsed
     ? { top: 0, left: 0, w: "100%", h: "100%", maw: "100%" }
@@ -128,10 +106,6 @@ export const BoardContainerSection = ({ section }: Props) => {
       toggle();
     },
   };
-  let headerActionInset = "0px";
-  if (isEditMode) {
-    headerActionInset = `calc(${menuPosition.right} + 28px * var(--mantine-scale))`;
-  }
 
   return (
     <Box
@@ -159,7 +133,6 @@ export const BoardContainerSection = ({ section }: Props) => {
             overflow: "visible",
             "--opacity": board.opacity / 100,
             "--container-border-color": options.borderColor || undefined,
-            "--container-action-inset": headerActionInset,
             "--container-header-height": `calc(${CONTAINER_HEADER_HEIGHT}px * var(--board-canvas-ui-scale, 1))`,
           },
         }}
@@ -191,7 +164,7 @@ export const BoardContainerSection = ({ section }: Props) => {
             {...toggleLayout}
             px={6}
             ps={labelLeft}
-            pe={collapsedLabelPaddingRight}
+            pe={labelRight}
             radius="sm"
             variant="default"
             justify="center"
@@ -205,27 +178,33 @@ export const BoardContainerSection = ({ section }: Props) => {
             {toggleIcon}
           </Button>
         )}
-        {!isVisuallyCollapsed && !showCollapseToggle && !isHiddenInactive && options.showLabel && options.title && (
-          <Badge
-            className={classes.containerLabel}
-            pos="absolute"
-            top={labelTop}
-            left={labelLeft}
-            maw={labelMaxWidth}
-            size="md"
-            radius="sm"
-            variant="default"
-            c="var(--mantine-color-text)"
-            style={{
-              zIndex: 9,
-              pointerEvents: "none",
-            }}
-            title={options.title}
-            data-board-container-label
-          >
-            {options.title}
-          </Badge>
-        )}
+        {/* In edit mode the edit bar takes the label's place on the border. */}
+        {!isEditMode &&
+          !isVisuallyCollapsed &&
+          !showCollapseToggle &&
+          !isHiddenInactive &&
+          options.showLabel &&
+          options.title && (
+            <Badge
+              className={classes.containerLabel}
+              pos="absolute"
+              top={labelTop}
+              left={labelLeft}
+              maw={labelMaxWidth}
+              size="md"
+              radius="sm"
+              variant="default"
+              c="var(--mantine-color-text)"
+              style={{
+                zIndex: 9,
+                pointerEvents: "none",
+              }}
+              title={options.title}
+              data-board-container-label
+            >
+              {options.title}
+            </Badge>
+          )}
         {options.showOpenAll && !isEditMode && !isHiddenInactive && (
           <ActionIcon
             className={classes.containerAction}
@@ -265,7 +244,7 @@ export const BoardContainerSection = ({ section }: Props) => {
             />
           </ContainerDepthContext>
         </Box>
-        {isEditMode && <BoardContainerMenu section={section} position={menuPosition} />}
+        {isEditMode && <BoardContainerEditBar section={section} placement={hasHeader ? "header" : "border"} />}
       </Card>
     </Box>
   );
