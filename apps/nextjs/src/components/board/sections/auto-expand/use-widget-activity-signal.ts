@@ -58,7 +58,15 @@ export const useWidgetActivitySignal = ({
         const queries = queryClient
           .getQueryCache()
           .findAll({ type: "active", predicate: (query) => matches(query.queryKey) });
-        setIsActive(queries.some((query) => query.state.data !== undefined && activitySignal(query.state.data)));
+        // A failing query (including a failed refetch over older data) counts as active so the
+        // widget's error shows instead of the container hiding it. A first load that hasn't
+        // returned yet counts as idle, so a hidden container doesn't flash open on page load.
+        setIsActive(
+          queries.some(
+            (query) =>
+              query.state.status === "error" || (query.state.data !== undefined && activitySignal(query.state.data)),
+          ),
+        );
       };
 
       evaluate();

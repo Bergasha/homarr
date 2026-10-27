@@ -180,6 +180,16 @@ export default function MediaServerWidget({
   });
   const currentStreamsData = getUsableWidgetQueryData(currentStreamsQuery);
   const currentStreams = useMemo(() => currentStreamsData ?? [], [currentStreamsData]);
+  // A failed refresh keeps showing the last result, which can be an empty table. Every server
+  // failed in that case, so flag them all rather than let "no streams" pass for idle.
+  const isRefreshFailing = currentStreamsQuery.isError;
+  const integrationResults = useMemo(
+    () =>
+      isRefreshFailing
+        ? currentStreams.map((stream) => ({ ...stream, error: stream.error ?? "REFRESH_FAILED" }))
+        : currentStreams,
+    [currentStreams, isRefreshFailing],
+  );
 
   const t = useI18n("widget.mediaServer");
   const tSearch = useI18n("search");
@@ -249,7 +259,7 @@ export default function MediaServerWidget({
     }
   }
   const totalBitrateLabel = showBitrate ? formatBitrate(totalBitrateKbps) : null;
-  const hasFailedIntegrations = currentStreams.some(({ error }) => Boolean(error));
+  const hasFailedIntegrations = integrationResults.some(({ error }) => Boolean(error));
 
   return (
     <Stack className={classes.root} gap={0} h="100%" display="flex">
@@ -271,13 +281,13 @@ export default function MediaServerWidget({
               aria-label={tSearch("placeholder")}
               leftSection={<IconSearch size="var(--mantine-font-size-xs)" aria-hidden />}
             />
-            <IntegrationErrorIndicator results={currentStreams} />
+            <IntegrationErrorIndicator results={integrationResults} />
           </Group>
         </Group>
       )}
       {!isAdvanced && hasFailedIntegrations && (
         <Group px="xs" justify="flex-end">
-          <IntegrationErrorIndicator results={currentStreams} />
+          <IntegrationErrorIndicator results={integrationResults} />
         </Group>
       )}
       <ScrollArea

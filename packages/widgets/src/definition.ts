@@ -135,7 +135,9 @@ export interface WidgetDefinition {
   /**
    * Given this widget's latest query data, returns whether it should count as "active" for
    * features like a container's auto-expand-when-active option. Widgets that don't implement this
-   * simply aren't selectable as an auto-expand trigger.
+   * simply aren't selectable as an auto-expand trigger. Only return false for a confirmed idle
+   * result; partial failures should count as active so their errors stay visible. A failed query
+   * is always treated as active by the caller.
    */
   activitySignal?: (data: unknown) => boolean;
 }

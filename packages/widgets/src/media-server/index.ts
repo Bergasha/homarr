@@ -28,15 +28,16 @@ export const { componentLoader, definition } = createWidgetDefinition("mediaServ
       }),
     }));
   },
+  // A server that failed also reports no sessions, so its error counts as activity: hiding the
+  // container would hide the error along with it.
   activitySignal: (data) =>
     Array.isArray(data) &&
     data.some(
       (pair) =>
         typeof pair === "object" &&
         pair !== null &&
-        "sessions" in pair &&
-        Array.isArray(pair.sessions) &&
-        pair.sessions.length > 0,
+        (("error" in pair && Boolean(pair.error)) ||
+          ("sessions" in pair && Array.isArray(pair.sessions) && pair.sessions.length > 0)),
     ),
   ...getWidgetIntegrationConfig("mediaServer"),
 }).withDynamicImport(() => import("./component"));
