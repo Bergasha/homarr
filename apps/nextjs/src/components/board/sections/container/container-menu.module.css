@@ -68,8 +68,7 @@
   white-space: nowrap;
 }
 
-.editButton,
-.moreButton {
+.editButton {
   flex-shrink: 0;
 }
 

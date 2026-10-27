@@ -1,5 +1,5 @@
-import { ActionIcon, Button, Menu } from "@mantine/core";
-import { IconArrowsMove, IconDotsVertical, IconLayoutKanban, IconPencil, IconTrash } from "@tabler/icons-react";
+import { Button, Menu } from "@mantine/core";
+import { IconArrowsMove, IconLayoutKanban, IconPencil, IconTrash } from "@tabler/icons-react";
 import combineClasses from "clsx";
 
 import { useEditMode } from "@homarr/boards/edit-mode";
@@ -23,8 +23,8 @@ interface ContainerEditBarProps {
 }
 
 /**
- * Edit-mode controls for a container: its name and a visible Edit button, with move/resize and
- * remove behind a menu. Lives on the container's edge rather than a corner so a widget filling the
+ * Edit-mode controls for a container: its name and a visible Edit button that opens edit, move/resize and
+ * remove. Lives on the container's edge rather than a corner so a widget filling the
  * container can't cover it.
  */
 export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarProps) => {
@@ -58,29 +58,24 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
             <span className={classes.nameText}>{label}</span>
           </div>
         )}
-        <Button
-          size="compact-xs"
-          variant="light"
-          leftSection={<IconPencil size="var(--mantine-font-size-xs)" />}
-          className={classes.editButton}
-          onClick={openEditModal}
-          aria-label={`${tContainer("editBar.edit")}: ${label}`}
-        >
-          {tContainer("editBar.edit")}
-        </Button>
+        {/* Blue reads as "change this" without the alarm of the board's red primary color. */}
         <Menu withinPortal position="bottom-end">
           <Menu.Target>
-            <ActionIcon
+            <Button
+              size="compact-xs"
               variant="subtle"
-              size={20}
-              radius="sm"
-              className={classes.moreButton}
-              aria-label={tContainer("editBar.more", { name: label })}
+              color="blue"
+              leftSection={<IconPencil size="var(--mantine-font-size-xs)" />}
+              className={classes.editButton}
+              aria-label={`${tContainer("editBar.edit")}: ${label}`}
             >
-              <IconDotsVertical size="var(--mantine-font-size-sm)" />
-            </ActionIcon>
+              {tContainer("editBar.edit")}
+            </Button>
           </Menu.Target>
           <Menu.Dropdown miw={128}>
+            <Menu.Item leftSection={<IconPencil size={16} />} onClick={openEditModal}>
+              {tItem("action.edit")}
+            </Menu.Item>
             <Menu.Item
               leftSection={<IconArrowsMove size={16} />}
               onClick={() => openMoveModal({ entry: section, sourceSectionId: section.parentSectionId })}

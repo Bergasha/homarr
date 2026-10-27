@@ -2150,8 +2150,7 @@
         "message": "Remove this container? Its contents will move into the surrounding area."
       },
       "editBar": {
-        "edit": "Edit",
-        "more": "More actions for {name}"
+        "edit": "Edit"
       }
     }
   },
