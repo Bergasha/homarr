@@ -40,7 +40,7 @@ export const assistantBoardSettingsChangesSchema = z
     opacity: z.number().min(0).max(100).optional(),
     customCss: z
       .string()
-      .max(16_384)
+      .max(65_536)
       .optional()
       .describe(
         "The complete resulting board stylesheet. Preserve existing rules from board_getBoardSettings unless the user explicitly asks to replace them.",

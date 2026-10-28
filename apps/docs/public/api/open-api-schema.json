@@ -2150,7 +2150,7 @@
                     },
                     "customCss": {
                       "type": "string",
-                      "maxLength": 16384
+                      "maxLength": 65536
                     },
                     "iconColor": {
                       "anyOf": [
@@ -2389,7 +2389,7 @@
                   },
                   "customCss": {
                     "type": "string",
-                    "maxLength": 16384
+                    "maxLength": 65536
                   },
                   "iconColor": {
                     "anyOf": [

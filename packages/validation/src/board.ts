@@ -67,7 +67,7 @@ export const boardSavePartialSettingsSchema = z
     primaryColor: hexColorSchema,
     secondaryColor: hexColorSchema,
     opacity: z.number().min(0).max(100),
-    customCss: z.string().max(16384),
+    customCss: z.string().max(65_536),
     iconColor: hexColorNullableSchema,
     itemRadius: z.union([z.literal("xs"), z.literal("sm"), z.literal("md"), z.literal("lg"), z.literal("xl")]),
     disableStatus: z.boolean(),

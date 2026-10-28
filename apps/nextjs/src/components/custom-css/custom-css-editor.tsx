@@ -31,7 +31,7 @@ export const CustomCssEditor = ({
       error={error}
       language="css"
       height="250px"
-      maxLength={16_384}
+      maxLength={65_536}
       actions={actions}
     />
   );
