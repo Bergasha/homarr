@@ -17,6 +17,10 @@ type ReportFitContentSlack = (sectionId: string, slackPx: number) => void;
 /** Provided by the grid that places the container, which owns its display height. */
 export const FitContentReportContext = createContext<ReportFitContentSlack | null>(null);
 
+export const FittedRowCountContext = createContext<ReadonlyMap<string, number>>(new Map());
+
+export const useFittedRowCount = (sectionId: string) => useContext(FittedRowCountContext).get(sectionId);
+
 // Sub-pixel rounding between layout passes would otherwise keep nudging the height forever.
 const SLACK_TOLERANCE_PX = 3;
 const MIN_FIT_ROW_COUNT = 1;

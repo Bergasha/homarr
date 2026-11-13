@@ -12,7 +12,7 @@ import { useI18n } from "@homarr/translation/client";
 
 import type { ContainerSectionItem } from "~/app/[locale]/boards/_types";
 import { CONTAINER_HEADER_HEIGHT } from "~/components/board/layout";
-import { useFitContentReporter } from "./auto-expand/fit-to-content";
+import { useFitContentReporter, useFittedRowCount } from "./auto-expand/fit-to-content";
 import { SectionGrid } from "./grid/section-grid";
 import { useIsAutoExpanded, useSectionCollapse } from "./section-collapse";
 import { useSectionContext } from "./section-context";
@@ -36,7 +36,9 @@ export const BoardContainerSection = ({ section }: Props) => {
   const containerDepth = useContext(ContainerDepthContext);
   const parent = useSectionContext();
   let containerInlineInsetCount = 2;
+  let containerBlockInsetCount = 2;
   if (parent.section.kind === "empty" && getRootSectionLane(parent.section.xOffset) !== "main") {
+    if (section.yOffset === 0) containerBlockInsetCount -= 1;
     if (section.xOffset === 0) containerInlineInsetCount -= 1;
     if (section.xOffset + section.width === parent.columnCount) containerInlineInsetCount -= 1;
   }
@@ -66,6 +68,7 @@ export const BoardContainerSection = ({ section }: Props) => {
     !effectivelyCollapsed;
   const bodyRef = useRef<HTMLDivElement>(null);
   useFitContentReporter({ sectionId: section.id, itemId: options.autoExpand.itemId, bodyRef, enabled: fitsContent });
+  const fittedRowCount = useFittedRowCount(section.id);
   const label = options.title.trim() || t("untitled");
   const contentId = `board-container-${section.id}-content`;
   const labelTop = "calc(var(--mantine-spacing-xs) * -1)";
@@ -136,7 +139,7 @@ export const BoardContainerSection = ({ section }: Props) => {
             "--container-header-height": `calc(${CONTAINER_HEADER_HEIGHT}px * var(--board-canvas-ui-scale, 1))`,
           },
         }}
-        radius={board.itemRadius}
+        radius={board.itemRadius ?? undefined}
         p={0}
       >
         {hasHeader && (
@@ -237,9 +240,10 @@ export const BoardContainerSection = ({ section }: Props) => {
               section={section}
               columnCount={section.width}
               containerInlineInsetCount={containerInlineInsetCount}
+              containerBlockInsetCount={containerBlockInsetCount}
               requestedRowCount={section.height}
               viewportRowCountOverride={isVisuallyCollapsed ? section.height : isHiddenInactive ? 0 : undefined}
-              fittedViewportRowCount={fitsContent ? section.height : undefined}
+              fittedViewportRowCount={fitsContent ? fittedRowCount : undefined}
               label={label}
             />
           </ContainerDepthContext>
