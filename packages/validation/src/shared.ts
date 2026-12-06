@@ -61,6 +61,7 @@ export const containerAutoExpandOptionsDefaults = {
   enabled: false,
   itemId: null as string | null,
   inactiveDisplay: "collapsed" as "collapsed" | "hidden",
+  fitToContent: false,
 } as const;
 
 export const containerAutoExpandOptionsSchema = z
@@ -68,6 +69,7 @@ export const containerAutoExpandOptionsSchema = z
     enabled: z.boolean().default(containerAutoExpandOptionsDefaults.enabled),
     itemId: z.string().nullable().default(containerAutoExpandOptionsDefaults.itemId),
     inactiveDisplay: z.enum(["collapsed", "hidden"]).default(containerAutoExpandOptionsDefaults.inactiveDisplay),
+    fitToContent: z.boolean().default(containerAutoExpandOptionsDefaults.fitToContent),
   })
   .default(containerAutoExpandOptionsDefaults);
 

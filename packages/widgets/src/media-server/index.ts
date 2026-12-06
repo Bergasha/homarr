@@ -1,9 +1,11 @@
 import { IconVideo } from "@tabler/icons-react";
+import { z } from "zod/v4";
 
 import { getWidgetIntegrationConfig } from "@homarr/definitions";
 
 import { createWidgetDefinition, widgetQueryInputMatches } from "../definition";
 import { optionsBuilder } from "../options";
+import { createWidgetRefreshIntervalOptions } from "../refresh-interval";
 
 export const { componentLoader, definition } = createWidgetDefinition("mediaServer", {
   icon: IconVideo,
@@ -17,9 +19,15 @@ export const { componentLoader, definition } = createWidgetDefinition("mediaServ
   refetchInterval: 10,
   createOptions() {
     return optionsBuilder.from((factory) => ({
+      ...createWidgetRefreshIntervalOptions(10),
       showOnlyPlaying: factory.switch({ defaultValue: true, withDescription: true }),
       showBitrate: factory.switch({ defaultValue: true, withDescription: true }),
       showLocation: factory.switch({ defaultValue: true, withDescription: true }),
+      detailedSessionLimit: factory.number({
+        defaultValue: 2,
+        validate: z.number().int().min(0).max(10),
+        withDescription: true,
+      }),
     }));
   },
   activitySignal: (data) =>
@@ -28,9 +36,8 @@ export const { componentLoader, definition } = createWidgetDefinition("mediaServ
       (pair) =>
         typeof pair === "object" &&
         pair !== null &&
-        "sessions" in pair &&
-        Array.isArray(pair.sessions) &&
-        pair.sessions.length > 0,
+        (("error" in pair && Boolean(pair.error)) ||
+          ("sessions" in pair && Array.isArray(pair.sessions) && pair.sessions.length > 0)),
     ),
   ...getWidgetIntegrationConfig("mediaServer"),
 }).withDynamicImport(() => import("./component"));
