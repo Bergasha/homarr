@@ -40,6 +40,8 @@ import { zoomCompensatedSize } from "@homarr/ui";
 import type { TablerIcon } from "@homarr/ui";
 
 import type { WidgetComponentProps } from "../definition";
+import { useDemoReadOnly } from "../demo-read-only";
+import { getWidgetRefreshInterval } from "../refresh-interval";
 import { getUsableWidgetQueryData } from "../common/query-state";
 import { IntegrationErrorIndicator } from "../common/integration-error-indicator";
 import classes from "./component.module.css";
@@ -174,14 +176,14 @@ export default function MediaServerWidget({
   isEditMode,
   displayMode,
 }: WidgetComponentProps<"mediaServer">) {
-  const currentStreamsQuery = clientApi.widget.mediaServer.getCurrentStreams.useQuery({
-    integrationIds,
-    showOnlyPlaying: options.showOnlyPlaying,
-  });
+  const demoReadOnly = useDemoReadOnly();
+  const refreshInterval = getWidgetRefreshInterval(options, 10);
+  const currentStreamsQuery = clientApi.widget.mediaServer.getCurrentStreams.useQuery(
+    { integrationIds, showOnlyPlaying: options.showOnlyPlaying, refreshInterval },
+    { refetchInterval: demoReadOnly ? false : refreshInterval * 1000 },
+  );
   const currentStreamsData = getUsableWidgetQueryData(currentStreamsQuery);
   const currentStreams = useMemo(() => currentStreamsData ?? [], [currentStreamsData]);
-  // A failed refresh keeps showing the last result, which can be an empty table. Every server
-  // failed in that case, so flag them all rather than let "no streams" pass for idle.
   const isRefreshFailing = currentStreamsQuery.isError;
   const integrationResults = useMemo(
     () =>
@@ -222,12 +224,9 @@ export default function MediaServerWidget({
     [flatSessions, isAdvanced, search, sort],
   );
 
-  // With only a handful of streams the table leaves most of its height empty, so spend it on
-  // per-session stats instead. Past the limit rows stay compact to keep the table scannable.
+  const playingSessionCount = flatSessions.filter((session) => session.currentlyPlaying !== null).length;
   const showSessionStats =
-    options.detailedSessionLimit > 0 &&
-    visibleSessions.length > 0 &&
-    visibleSessions.length <= options.detailedSessionLimit;
+    options.detailedSessionLimit > 0 && playingSessionCount > 0 && playingSessionCount <= options.detailedSessionLimit;
   const statsColumnCount = getSessionStatsColumnCount(width);
   const tableColumnCount = 1 + Number(columnVisibility.user) + Number(columnVisibility.status);
 
@@ -780,10 +779,6 @@ function useSessionDetailValues(item: StreamSession) {
   };
 }
 
-/**
- * Inline "stats for nerds" shown under a session row while only a few sessions are active.
- * Leaves out what the row itself already shows (user, device, status, location).
- */
 function SessionStats({ item, columnCount }: { item: StreamSession; columnCount: number }) {
   const {
     t,

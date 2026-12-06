@@ -1,25 +1,17 @@
-/*
- * The board canvas is zoomed to fit the screen and already rescales Mantine's font sizes, spacing
- * and --mantine-scale by --board-canvas-ui-scale. Only the raw pixel values here need the same
- * factor; zooming the bar instead would scale the text twice.
- */
 .anchor {
   --ui-scale: var(--board-canvas-ui-scale, 1);
   position: absolute;
-  /* Above the widgets inside the container, including their own settings buttons and hover headers. */
   z-index: 210;
   display: flex;
   min-width: 0;
   max-width: calc(100% - 16px * var(--ui-scale));
 }
 
-/* Straddles the top border like a fieldset legend. */
 .borderAnchor {
-  top: calc(-13px * var(--ui-scale));
+  top: calc((-13px + 32px * var(--container-edit-bar-depth, 0)) * var(--ui-scale));
   left: calc(8px * var(--ui-scale));
 }
 
-/* Vertically centered at the right end of a labeled container's header. */
 .headerAnchor {
   top: calc(var(--container-header-height) / 2 - 13px * var(--ui-scale));
   right: calc(8px * var(--ui-scale));
@@ -70,6 +62,16 @@
 
 .editButton {
   flex-shrink: 0;
+}
+
+@media (max-width: $mantine-breakpoint-sm) {
+  .editLabel {
+    display: none;
+  }
+
+  .editSection {
+    margin-inline-end: 0;
+  }
 }
 
 @media (forced-colors: active) {

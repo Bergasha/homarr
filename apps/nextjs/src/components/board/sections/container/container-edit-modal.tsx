@@ -24,6 +24,11 @@ import { loadAllWidgetDefinitions } from "@homarr/widgets/manifest";
 
 import { useSectionItems } from "../use-section-items";
 
+const containerEditFormSchema = containerSectionOptionsSchema.unwrap().superRefine((options, context) => {
+  if (!options.autoExpand.enabled || options.autoExpand.itemId !== null) return;
+  context.addIssue({ code: "invalid_type", expected: "string", input: null, path: ["autoExpand", "itemId"] });
+});
+
 interface ModalProps {
   sectionId: string;
   value: z.infer<typeof containerSectionOptionsSchema>;
@@ -53,15 +58,24 @@ export const ContainerEditModal = createModal<ModalProps>(({ actions, innerProps
   }, []);
 
   const activityCapableItems = items.filter((item) => activityCapableKinds.has(item.kind));
-  const form = useZodForm(containerSectionOptionsSchema.unwrap(), {
+  const form = useZodForm(containerEditFormSchema, {
     mode: "controlled",
-    initialValues: { ...innerProps.value },
+    initialValues: {
+      ...innerProps.value,
+      collapsible:
+        innerProps.value.collapsible ||
+        (innerProps.value.autoExpand.enabled && innerProps.value.autoExpand.inactiveDisplay === "collapsed"),
+    },
   });
 
   return (
     <form
       onSubmit={form.onSubmit((values) => {
-        innerProps.onSuccessfulEdit(values);
+        const newOptions = { ...values };
+        if (newOptions.autoExpand.enabled && newOptions.autoExpand.inactiveDisplay === "collapsed") {
+          newOptions.collapsible = true;
+        }
+        innerProps.onSuccessfulEdit(newOptions);
         actions.closeModal();
       })}
     >
@@ -76,6 +90,7 @@ export const ContainerEditModal = createModal<ModalProps>(({ actions, innerProps
           label={tSection("option.collapsible.label")}
           description={tSection("option.collapsible.description")}
           {...form.getInputProps("collapsible", { type: "checkbox" })}
+          disabled={form.values.autoExpand.enabled && form.values.autoExpand.inactiveDisplay === "collapsed"}
         />
         <Switch
           label={tSection("option.showOpenAll.label")}
@@ -90,8 +105,15 @@ export const ContainerEditModal = createModal<ModalProps>(({ actions, innerProps
         <Switch
           label={tSection("option.autoExpand.label")}
           description={tSection("option.autoExpand.description")}
-          disabled={activityCapableItems.length === 0}
+          disabled={activityCapableItems.length === 0 && !form.values.autoExpand.enabled}
           {...form.getInputProps("autoExpand.enabled", { type: "checkbox" })}
+          onChange={(event) => {
+            const enabled = event.currentTarget.checked;
+            form.setFieldValue("autoExpand.enabled", enabled);
+            if (enabled && form.values.autoExpand.inactiveDisplay === "collapsed") {
+              form.setFieldValue("collapsible", true);
+            }
+          }}
         />
         {form.values.autoExpand.enabled && (
           <>

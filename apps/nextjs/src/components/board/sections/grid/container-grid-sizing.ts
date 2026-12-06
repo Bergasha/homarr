@@ -14,11 +14,6 @@ import { createGridRowProjection } from "./grid-row-projection";
 
 export const CONTAINER_CARD_INSET = 5;
 
-export const rendersContainerHeader = (container: ContainerSectionItem) =>
-  container.options.collapsible &&
-  container.options.showLabel &&
-  !(container.options.autoExpand.enabled && container.options.autoExpand.inactiveDisplay === "hidden");
-
 interface ContainerGridMetricsInput {
   section: ContainerSectionItem;
   innerSections: readonly ContainerSectionItem[];
@@ -27,6 +22,7 @@ interface ContainerGridMetricsInput {
   inlineInsetCount?: number;
   blockInsetCount?: number;
   collapsed?: boolean;
+  hasHeader?: boolean;
 }
 
 export const getContainerGridMetrics = ({
@@ -37,12 +33,12 @@ export const getContainerGridMetrics = ({
   inlineInsetCount = 2,
   blockInsetCount = 2,
   collapsed = false,
+  hasHeader = section.options.collapsible && section.options.showLabel,
 }: ContainerGridMetricsInput) => {
   const effectiveScale = canvasScale * parentContentScale;
   const fullWidth = getLogicalGridSize(section.width);
   const logicalWidth = Math.max(1, fullWidth - (inlineInsetCount * CONTAINER_CARD_INSET) / effectiveScale);
   const contentScale = Math.max(0.01, Math.min(logicalWidth / fullWidth, 1));
-  const hasHeader = rendersContainerHeader(section);
   let headerInset = 0;
   if (hasHeader && !collapsed)
     headerInset = (CONTAINER_HEADER_HEIGHT * calculateBoardUiScale(canvasScale)) / parentContentScale;
@@ -63,15 +59,7 @@ export const getContainerGridMetrics = ({
 
 const minimumHeightsCache = new WeakMap<
   Board,
-  Map<
-    string,
-    {
-      canvasScale: number;
-      collapsedSectionIds: ReadonlySet<string>;
-      hiddenSectionIds: ReadonlySet<string>;
-      heights: ReadonlyMap<string, number>;
-    }
-  >
+  Map<string, { canvasScale: number; collapsedSectionIds: ReadonlySet<string>; heights: ReadonlyMap<string, number> }>
 >();
 
 /** Display heights include exact header/inset space, never rounded into saved grid rows. */
@@ -80,16 +68,10 @@ export const getContainerGridMinimumHeights = (
   layoutId: string,
   canvasScale: number,
   collapsedSectionIds: ReadonlySet<string>,
-  hiddenSectionIds: ReadonlySet<string> = new Set(),
 ) => {
   const cachedByLayout = minimumHeightsCache.get(board);
   const cached = cachedByLayout?.get(layoutId);
-  if (
-    cached?.canvasScale === canvasScale &&
-    cached.collapsedSectionIds === collapsedSectionIds &&
-    cached.hiddenSectionIds === hiddenSectionIds
-  )
-    return cached.heights;
+  if (cached?.canvasScale === canvasScale && cached.collapsedSectionIds === collapsedSectionIds) return cached.heights;
   const data = getBoardLayoutData(board, layoutId);
   const logicalMinimums = getContainerMinimumSizes(board, layoutId);
   const boardLayout = board.layouts.find((layout) => layout.id === layoutId);
@@ -128,23 +110,18 @@ export const getContainerGridMinimumHeights = (
     );
     const collapsedIds = new Set(
       innerSections
-        .filter(
-          (child) => (child.options.collapsible && collapsedSectionIds.has(child.id)) || hiddenSectionIds.has(child.id),
-        )
+        .filter((child) => child.options.collapsible && collapsedSectionIds.has(child.id))
         .map((child) => child.id),
     );
     const collapsedRowCountById = new Map(
       innerSections
-        .filter((child) => rendersContainerHeader(child) && collapsedIds.has(child.id))
+        .filter((child) => child.options.showLabel && collapsedIds.has(child.id))
         .map((child) => [
           child.id,
           (CONTAINER_HEADER_HEIGHT + CONTAINER_CARD_INSET + 10) /
             (canvasScale * parentContentScale * metrics.contentScale * LOGICAL_GRID_PITCH),
         ]),
     );
-    for (const child of innerSections) {
-      if (hiddenSectionIds.has(child.id)) collapsedRowCountById.set(child.id, 0);
-    }
     const collapsedPlacements = getCollapsedDisplayLayout(logicalPlacements, {
       columnCount: section.width,
       collapsedItemIds: collapsedIds,
@@ -182,7 +159,7 @@ export const getContainerGridMinimumHeights = (
     }
   }
   const nextByLayout = cachedByLayout ?? new Map();
-  nextByLayout.set(layoutId, { canvasScale, collapsedSectionIds, hiddenSectionIds, heights: minimumHeights });
+  nextByLayout.set(layoutId, { canvasScale, collapsedSectionIds, heights: minimumHeights });
   minimumHeightsCache.set(board, nextByLayout);
   return minimumHeights;
 };

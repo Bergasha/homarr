@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
 import { UnstyledButton } from "@mantine/core";
 
-import { getHistorySegments, getHistoryValues } from "./history";
 import { clamp, useDeviceControlDisabled, useHold } from "./hooks";
 import classes from "./styles.module.css";
 
@@ -313,18 +312,17 @@ export function Dial({
     const degrees = (Math.atan2(dy, dx) * 180) / Math.PI;
     let relative = (((degrees - START) % 360) + 360) % 360;
     if (relative > SWEEP) relative = relative - SWEEP < (360 - SWEEP) / 2 ? SWEEP : 0;
-    return snap(min + (relative / SWEEP) * (max - min));
+    return min + (relative / SWEEP) * (max - min);
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || !interactive) return;
-    const next = read(event);
+    const raw = read(event);
+    const next = snap(raw);
     let handle: DialHandle = "value";
     if (shownRange) {
-      const target = event.target instanceof Element ? event.target.closest("[data-dial-handle]") : null;
-      const requested = target?.getAttribute("data-dial-handle");
-      if (requested === "low" || requested === "high") handle = requested;
-      else handle = Math.abs(next - shownRange.low) <= Math.abs(next - shownRange.high) ? "low" : "high";
+      event.preventDefault();
+      handle = Math.abs(raw - shownRange.low) <= Math.abs(raw - shownRange.high) ? "low" : "high";
       event.currentTarget.querySelector<HTMLElement>(`[data-dial-handle="${handle}"]`)?.focus({ preventScroll: true });
     }
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -370,7 +368,7 @@ export function Dial({
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!interactive || !dragRef.current) return;
-    const next = read(event);
+    const next = snap(read(event));
     preview(resolveHandle(dragRef.current, next), next);
   };
 
@@ -380,7 +378,7 @@ export function Dial({
     dragRef.current = null;
     setDragging(false);
     if (!interactive) return;
-    const next = read(event);
+    const next = snap(read(event));
     commit(resolveHandle(gesture, next), next);
   };
 
@@ -640,53 +638,5 @@ export function KeyButton({ label, hold, active, disabled, compact, onConfirm, c
       {holding ? <span className={classes.keyHold} onAnimationEnd={onHoldEnd} /> : null}
       {children}
     </UnstyledButton>
-  );
-}
-
-interface SparklineProps {
-  values: (number | null)[];
-  color: string;
-}
-
-export function Sparkline({ values, color }: SparklineProps) {
-  const id = useId().replace(/:/g, "");
-  const numeric = getHistoryValues(values);
-  if (numeric.length === 0) return null;
-  const min = Math.min(...numeric);
-  const max = Math.max(...numeric);
-  const range = max - min || 1;
-  const segments = getHistorySegments(values).map((segment) =>
-    segment.map(({ value, index }) => {
-      const x = (index / Math.max(values.length - 1, 1)) * 100;
-      const y = 36 - ((value - min) / range) * 30;
-      return { x: x.toFixed(2), y: y.toFixed(2) };
-    }),
-  );
-  const line = segments.map((points) => `M${points.map(({ x, y }) => `${x},${y}`).join(" L")}`).join(" ");
-  const area = segments
-    .map(
-      (points) => `M${points.map(({ x, y }) => `${x},${y}`).join(" L")} L${points.at(-1)?.x},40 L${points[0]?.x},40 Z`,
-    )
-    .join(" ");
-
-  return (
-    <svg viewBox="0 0 100 40" preserveAspectRatio="none" className={classes.spark} aria-hidden>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={color} stopOpacity="0.4" />
-          <stop offset="1" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d={area} fill={`url(#${id})`} />
-      <path
-        d={line}
-        fill="none"
-        stroke={color}
-        strokeWidth={2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
   );
 }

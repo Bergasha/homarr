@@ -12,9 +12,9 @@ import { useI18n } from "@homarr/translation/client";
 
 import type { ContainerSectionItem } from "~/app/[locale]/boards/_types";
 import { CONTAINER_HEADER_HEIGHT } from "~/components/board/layout";
-import { useFitContentReporter, useFittedRowCount } from "./auto-expand/fit-to-content";
+import { useFitContentReporter } from "./auto-expand/fit-to-content";
 import { SectionGrid } from "./grid/section-grid";
-import { useIsAutoExpanded, useSectionCollapse } from "./section-collapse";
+import { useAutoExpandTargetSectionIds, useIsAutoExpanded, useSectionCollapse } from "./section-collapse";
 import { useSectionContext } from "./section-context";
 import { useOpenSectionApps } from "./use-open-section-apps";
 import classes from "./item.module.css";
@@ -46,7 +46,8 @@ export const BoardContainerSection = ({ section }: Props) => {
   const t = useI18n("section.container");
   const tSection = useI18n("section");
   const options = section.options;
-  const usesHiddenAutoExpand = options.autoExpand.enabled && options.autoExpand.inactiveDisplay === "hidden";
+  const hasAutoExpandTarget = useAutoExpandTargetSectionIds().has(section.id);
+  const usesHiddenAutoExpand = hasAutoExpandTarget && options.autoExpand.inactiveDisplay === "hidden";
   const showCollapseToggle = options.collapsible && !usesHiddenAutoExpand;
   const hasHeader = showCollapseToggle && options.showLabel;
   const { open: openAllInNewTabs, isLoading: areAppsLoading } = useOpenSectionApps(
@@ -68,7 +69,6 @@ export const BoardContainerSection = ({ section }: Props) => {
     !effectivelyCollapsed;
   const bodyRef = useRef<HTMLDivElement>(null);
   useFitContentReporter({ sectionId: section.id, itemId: options.autoExpand.itemId, bodyRef, enabled: fitsContent });
-  const fittedRowCount = useFittedRowCount(section.id);
   const label = options.title.trim() || t("untitled");
   const contentId = `board-container-${section.id}-content`;
   const labelTop = "calc(var(--mantine-spacing-xs) * -1)";
@@ -181,7 +181,6 @@ export const BoardContainerSection = ({ section }: Props) => {
             {toggleIcon}
           </Button>
         )}
-        {/* In edit mode the edit bar takes the label's place on the border. */}
         {!isEditMode &&
           !isVisuallyCollapsed &&
           !showCollapseToggle &&
@@ -243,12 +242,14 @@ export const BoardContainerSection = ({ section }: Props) => {
               containerBlockInsetCount={containerBlockInsetCount}
               requestedRowCount={section.height}
               viewportRowCountOverride={isVisuallyCollapsed ? section.height : isHiddenInactive ? 0 : undefined}
-              fittedViewportRowCount={fitsContent ? fittedRowCount : undefined}
+              fittedViewportRowCount={fitsContent ? parent.displayPlacementById?.get(section.id)?.h : undefined}
               label={label}
             />
           </ContainerDepthContext>
         </Box>
-        {isEditMode && <BoardContainerEditBar section={section} placement={hasHeader ? "header" : "border"} />}
+        {isEditMode && (
+          <BoardContainerEditBar section={section} placement={hasHeader ? "header" : "border"} depth={containerDepth} />
+        )}
       </Card>
     </Box>
   );

@@ -72,7 +72,6 @@
   }
 }
 
-/* A session's stats row reads as part of the session above it, so only the stats row draws the divider. */
 .tableViewport :global(tr).detailedRow > :global(td) {
   border-bottom: 0;
 }

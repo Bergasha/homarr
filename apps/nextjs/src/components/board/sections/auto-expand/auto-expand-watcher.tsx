@@ -15,11 +15,6 @@ interface Props {
   onActiveChange: (active: boolean) => void;
 }
 
-/**
- * Headless: mounted once per container with auto-expand enabled, watches the configured target
- * widget's activity signal, and reports changes up so the collapse provider can react. Renders
- * nothing itself.
- */
 export const AutoExpandWatcher = ({ boardId, itemId, kind, options, integrationIds, onActiveChange }: Props) => {
   const isActive = useWidgetActivitySignal({ boardId, itemId, kind, options, integrationIds });
 

@@ -21,6 +21,7 @@
     "./custom-api/extract-display-data": "./src/custom-api/extract-display-data.ts",
     "./demo-read-only": "./src/demo-read-only.tsx",
     "./assistant/context": "./src/assistant/context.tsx",
+    "./board-query-hydration": "./src/board-query-hydration.tsx",
     "./catalog": "./src/catalog.ts",
     "./definition": "./src/definition.ts",
     "./errors": "./src/errors/component.tsx",
@@ -46,6 +47,7 @@
   "dependencies": {
     "@dnd-kit/core": "catalog:",
     "@dnd-kit/sortable": "catalog:",
+    "@floating-ui/dom": "catalog:",
     "@homarr/api": "workspace:^0.1.0",
     "@homarr/auth": "workspace:^0.1.0",
     "@homarr/boards": "workspace:^0.1.0",

@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { Button, Menu } from "@mantine/core";
 import { IconArrowsMove, IconLayoutKanban, IconPencil, IconTrash } from "@tabler/icons-react";
 import combineClasses from "clsx";
@@ -15,19 +16,11 @@ import classes from "./container-menu.module.css";
 
 interface ContainerEditBarProps {
   section: ContainerSectionItem;
-  /**
-   * "border" sits on the card's top edge like a legend, clear of the widgets inside; "header" sits
-   * inside a labeled container's header, which already shows the title.
-   */
   placement: "border" | "header";
+  depth: number;
 }
 
-/**
- * Edit-mode controls for a container: its name and a visible Edit button that opens edit, move/resize and
- * remove. Lives on the container's edge rather than a corner so a widget filling the
- * container can't cover it.
- */
-export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarProps) => {
+export const BoardContainerEditBar = ({ section, placement, depth }: ContainerEditBarProps) => {
   const tContainer = useI18n("section.container");
   const tItem = useI18n("item");
   const { openModal } = useModalAction(ContainerEditModal);
@@ -50,6 +43,7 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
   return (
     <div
       className={combineClasses(classes.anchor, placement === "header" ? classes.headerAnchor : classes.borderAnchor)}
+      style={{ "--container-edit-bar-depth": depth } as CSSProperties}
     >
       <div className={classes.bar} data-board-container-edit-bar data-grid-no-drag>
         {placement === "border" && (
@@ -58,7 +52,6 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
             <span className={classes.nameText}>{label}</span>
           </div>
         )}
-        {/* Blue reads as "change this" without the alarm of the board's red primary color. */}
         <Menu withinPortal position="bottom-end">
           <Menu.Target>
             <Button
@@ -67,6 +60,7 @@ export const BoardContainerEditBar = ({ section, placement }: ContainerEditBarPr
               color="blue"
               leftSection={<IconPencil size="var(--mantine-font-size-xs)" />}
               className={classes.editButton}
+              classNames={{ label: classes.editLabel, section: classes.editSection }}
               aria-label={`${tContainer("editBar.edit")}: ${label}`}
             >
               {tContainer("editBar.edit")}
