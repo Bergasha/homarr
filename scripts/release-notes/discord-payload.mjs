@@ -1,3 +1,5 @@
+import { getUpgradeNotes } from "./upgrade-notes.mjs";
+
 const color = 16405074;
 const logo = "https://homarr.dev/img/logo.png";
 const changeSections = { new: "New", improved: "Improved", fixed: "Fixed", "more fixes": "Fixed" };
@@ -78,7 +80,8 @@ const parseReleaseBody = (body) => {
         if (url !== notes.art) notes.images.add(url);
       }
     } else if (section === "new integrations and widgets") {
-      for (const [, name] of content.matchAll(/^\|[ \t]*(?:<img\b[^>]*>)?[ \t]*\|([^|]+)\|/gim)) {
+      const rows = content.replace(/^\|.*\n\|[ \t:|-]+\|[ \t]*$/gm, "");
+      for (const [, name] of rows.matchAll(/^\|[ \t]*(?:<img\b[^>]*>)?[ \t]*\|([^|]+)\|/gim)) {
         notes.integrations.push(plainText(name));
       }
     } else if (section === "thanks" || section === "new contributors") {
@@ -156,8 +159,8 @@ export const buildDiscordPayload = ({ release, tag, repository, aiAnnouncement }
     `\`docker pull ghcr.io/${repository.toLowerCase()}:${tag}\``,
     `[Read the release notes](${url})`,
   ].join("\n");
-  const upgradeBudget = Math.min(600, 1024 - upgrade.length - 1);
-  let upgradeNote = notes.upgrade;
+  const upgradeBudget = 1024 - upgrade.length - 1;
+  let upgradeNote = getUpgradeNotes(tag) ?? notes.upgrade;
   if (upgradeNote && upgradeNote.length > upgradeBudget) {
     upgradeNote = truncate(plainText(upgradeNote), upgradeBudget);
   }
